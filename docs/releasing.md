@@ -1,6 +1,6 @@
 # Releasing
 
-Versions 0.0.x are pilot releases. They are not signed, and GitHub marks them as pre-releases. From 0.1.0 on a release has to be signed.
+Versions 0.0.x are pilot releases. They are not signed. From 0.1.0 on a release has to be signed.
 
 The app's update check has no address (`UpdateService.Feed` is null) and no key, so it is off. Settings has a button that opens the
 releases page instead.

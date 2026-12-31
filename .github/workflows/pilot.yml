@@ -1,6 +1,6 @@
 name: Pilot release
 
-# Versions 0.0.x are not signed. This runs all of CI on the tag and publishes the files that CI made and tested as a pre-release.
+# Versions 0.0.x are not signed. This runs all of CI on the tag and publishes the files that CI made and tested as a normal release.
 # From 0.1.0 on, release.yml makes signed releases (see docs/releasing.md).
 
 on:
@@ -35,7 +35,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   publish:
-    name: Unsigned pre-release
+    name: Unsigned release
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -91,4 +91,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "PulseLab ${TAG#v}" --notes-file notes.md
+        run: gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "PulseLab ${TAG#v}" --notes-file notes.md
