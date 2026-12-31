@@ -30,7 +30,7 @@ flowchart LR
     S --> A
 ```
 
-A thread of its own waits for Raw Input and does nothing but read the clock and store the report. Only a report that starts a
+A thread of its own waits for [Raw Input](https://learn.microsoft.com/windows/win32/inputdev/using-raw-input) and does nothing but read the clock and store the report. Only a report that starts a
 message has an exact time. Whatever waited behind it shares one time, so no interval is taken from it:
 
 ![Which intervals count: the first of three lies between two reports with their own time, the other two touch a buffered report and are left out](images/intervals.svg)

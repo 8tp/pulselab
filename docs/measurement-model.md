@@ -6,7 +6,7 @@ Names in `code` are the names in the source, in `analyze --json` and, in lower c
 ## What is measured
 
 The time between mouse reports **as Windows delivers them to PulseLab**. PulseLab reads the clock itself, with
-QueryPerformanceCounter, and stores the clock's frequency in every trace. A trace gives the same numbers on any PC.
+[QueryPerformanceCounter](https://learn.microsoft.com/windows/win32/sysinfo/acquiring-high-resolution-time-stamps), and stores the clock's frequency in every trace. A trace gives the same numbers on any PC.
 
 Not measured: the mouse's own polling, the sensor, the time on the USB cable or in the driver before a report reaches
 PulseLab, and the time from a click to the screen.
@@ -17,6 +17,10 @@ PulseLab, and the time from a click to the screen.
 |---|---|---|
 | `Own` | First thing when Windows hands over this report (`WM_INPUT`), before it is read | yes |
 | `Shared` | Once for a whole batch of reports that waited in the queue (`GetRawInputBuffer`) | no |
+
+PulseLab reads in the order that [Microsoft's guide to Raw Input](https://learn.microsoft.com/windows/win32/inputdev/using-raw-input) recommends for fast mice: first the
+report that the message is about, then everything in the queue with [`GetRawInputBuffer`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getrawinputbuffer).
+The times are PulseLab's own, because Raw Input has none.
 
 A report also carries its mouse (`DeviceId`), its batch, its place in the batch and the size of the batch.
 
@@ -123,7 +127,7 @@ for a mouse that is set to less than its port allows.
 - A thread of its own takes the reports and their times. Another one updates the screen, only once a second because drawing
   can delay a report: with ten updates a second, all 30 late reports of a run at 8,000 Hz came less than 4 ms after one.
   [How to check that the page does not disturb a run](building.md).
-- During a run PulseLab turns off ordinary pointer messages for its own windows (`RIDEV_NOLEGACY`). Handling them takes a lock that
+- During a run PulseLab turns off ordinary pointer messages for its own windows ([`RIDEV_NOLEGACY`](https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-rawinputdevice)). Handling them takes a lock that
   Windows also needs to hand over the next report. In our tests at 8,000 Hz this made late reports about 40 % rarer.
 - The full-screen page hides the pointer with Win32 calls, because WPF's own way can start a garbage collection.
 - A run holds up to 2,000,000 reports. Any more are counted and give `ReportsLost`.
@@ -156,6 +160,8 @@ before the next. Administrator rights are needed.
 | 50 | Interrupt by message (ISR) |
 | 66, 68, 69 | DPC: threaded, ordinary, timer |
 | 67 | Interrupt by line (ISR) |
+
+Microsoft describes these events under [DPC](https://learn.microsoft.com/windows/win32/etw/dpc) and [ISR](https://learn.microsoft.com/windows/win32/etw/isr), all but number 50.
 
 - **Time** is the clock at the end of a routine less the clock at its start, both QPC. Durations below zero or above one second are left
   out and counted. When one routine interrupts another on the same CPU, that time counts for the inner one only. This holds for totals and
@@ -198,7 +204,8 @@ can belong to the receiver, and only the maker's tool shows the firmware version
 
 ## USB activity
 
-An administrator helper starts a trace called *PulseLab USB* with QPC time. All rows use the same clock and the same ten seconds.
+An administrator helper starts a trace called *PulseLab USB* with QPC time. It uses
+[USB event tracing](https://learn.microsoft.com/windows-hardware/drivers/usbcon/usb-event-tracing-for-windows), which is part of Windows. All rows use the same clock and the same ten seconds.
 
 | Provider | Events | Meaning |
 |---|---|---|
