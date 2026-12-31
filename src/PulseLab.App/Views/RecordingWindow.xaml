@@ -1,0 +1,17 @@
+<Window x:Class="PulseLab.App.Views.RecordingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:PulseLab.App"
+        Title="PulseLab" WindowStyle="None" WindowState="Maximized" Topmost="True" ShowInTaskbar="False"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Background="{DynamicResource PlotBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource Ui}" UseLayoutRounding="True" KeyDown="OnKeyDown">
+  <Grid Background="{DynamicResource PlotBrush}">
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="560">
+      <TextBlock Text="{loc:T mouse.moveCircles}" FontSize="24" TextAlignment="Center" TextWrapping="Wrap"/>
+      <TextBlock x:Name="RemainingText" Text="3" FontSize="104" HorizontalAlignment="Center" Margin="0,18,0,14"/>
+      <!-- Hidden, not collapsed, so that the number stays where it is. -->
+      <TextBlock x:Name="RecordingText" Text="{loc:T recording.now}" Visibility="Hidden" FontSize="22" TextAlignment="Center" TextWrapping="Wrap"/>
+    </StackPanel>
+    <TextBlock Text="{loc:T recording.esc}" FontSize="14" Style="{StaticResource Dim}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,48"/>
+  </Grid>
+</Window>

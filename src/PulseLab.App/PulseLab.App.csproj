@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PulseLab</AssemblyName>
+    <RootNamespace>PulseLab.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Parts of the app run as administrator. A variable of the user must not load code into them. -->
+    <StartupHookSupport>false</StartupHookSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Swap.ps1;UpdatePublicKey.pem" />
+    <Resource Include="Assets\app.ico;Assets\B612-Regular.ttf;Assets\B612-Bold.ttf" />
+    <Content Include="Assets\B612-OFL.txt" Link="licenses\B612-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PulseLab.Core\PulseLab.Core.csproj" />
+    <ProjectReference Include="..\PulseLab.Windows\PulseLab.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+name: Idea
+description: Something PulseLab should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to find out about your mouse?
+      description: The question matters more than the button. There may be more than one way to answer it.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it look or work?

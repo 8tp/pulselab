@@ -1,0 +1,39 @@
+name: Bug
+description: A wrong number, a crash, or something that looks off
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: "1. Open …\n2. Press …"
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where?
+      options: [Timing, Buttons, Reaction, Runs, System › USB, System › USB activity, System › Drivers, System › Power, System › What to try, System › Did it help?, Command line, Installer, Something else]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: "At the bottom of Settings, or `pulselab --version`"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and mouse
+      placeholder: "Windows 11 25H2, wireless mouse at 4,000 Hz"
+  - type: textarea
+    id: extras
+    attributes:
+      label: Picture or trace
+      description: "Use **Export → Anonymous trace**. A normal trace, `pulselab devices --details` and the log can contain names and serial numbers."

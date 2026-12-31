@@ -1,0 +1,28 @@
+<UserControl x:Class="PulseLab.App.Views.TryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:PulseLab.App">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Border Style="{StaticResource Pane}" BorderThickness="0,0,0,1" Padding="16,0,10,0">
+      <Button Content="{loc:T system.refresh}" Style="{StaticResource Flat}" HorizontalAlignment="Right" Click="OnRefreshClick"/>
+    </Border>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <Grid Margin="16,12,16,20">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="1100"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <DockPanel LastChildFill="False">
+            <TextBlock x:Name="RunText" Style="{StaticResource Title}"/>
+            <Label x:Name="ListInfo" Style="{StaticResource Info}"/>
+          </DockPanel>
+          <StackPanel x:Name="Steps" Margin="0,12,0,0"/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

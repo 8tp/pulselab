@@ -1,0 +1,109 @@
+<UserControl x:Class="PulseLab.App.Views.InterruptsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:PulseLab.App"
+             xmlns:views="clr-namespace:PulseLab.App.Views">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="28"/>
+    </Grid.RowDefinitions>
+    <Border Style="{StaticResource Pane}" BorderThickness="0,0,0,1" Padding="16,0,10,0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{loc:T system.refresh}" Style="{StaticResource Flat}" Click="OnRefreshClick"/>
+        <Button x:Name="MeasureButton" Content="{loc:T system.measure}" ToolTip="{loc:T interruptsTip.startsTheWindowsNtKernel}" Style="{StaticResource Key}" Margin="8,0,0,0" Click="OnMeasureClick"/>
+      </StackPanel>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Grid x:Name="Measurement">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="420"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel Margin="10,12,4,4">
+          <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="6,0,0,6">
+            <TextBlock Text="{loc:T irq.drivers}" Style="{StaticResource Title}"/>
+            <Label Style="{StaticResource Info}" ToolTip="{loc:T interrupts.everyMeasuredDpcAndIsr}"/>
+          </DockPanel>
+          <StackPanel x:Name="Findings" DockPanel.Dock="Top" Margin="6,0,0,4"/>
+          <Grid>
+            <ListView x:Name="Drivers" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:T irq.drivers}">
+              <ListView.View>
+                <GridView>
+                  <views:Column Header="{loc:T irq.driver}" Path="Name" Width="196"/>
+                  <views:Column Header="{loc:T irq.total}" Path="Total" Right="True" Width="96"/>
+                  <views:Column Header="{loc:T irq.share}" Path="Share" Right="True" Width="78"/>
+                  <views:Column Header="{loc:T irq.longest}" Path="Longest" Right="True" Width="96"/>
+                  <views:Column Header="DPC" Path="Dpc" Right="True" Width="82"/>
+                  <views:Column Header="ISR" Path="Isr" Right="True" Width="82"/>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <TextBlock x:Name="Prompt" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </DockPanel>
+        <Border Grid.Column="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0" SnapsToDevicePixels="True" Padding="10,12,4,4">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="6,0,0,6">
+              <TextBlock Text="{loc:T irq.cpus}" Style="{StaticResource Title}"/>
+              <Label Style="{StaticResource Info}" ToolTip="{loc:T irq.hint}"/>
+            </DockPanel>
+            <DockPanel x:Name="QuietRow" DockPanel.Dock="Bottom" LastChildFill="False" Margin="6,8,6,8">
+              <TextBlock x:Name="QuietText" VerticalAlignment="Center"/>
+              <Label Style="{StaticResource Info}" ToolTip="{loc:T interrupts.ranksProcessorsByActivityOutside}"/>
+              <Button x:Name="PrefillButton" DockPanel.Dock="Right" Content="{loc:T system.prefill}" ToolTip="{loc:T irq.prefill}" Style="{StaticResource Flat}" Height="24" Padding="10,0" Click="OnPrefillClick"/>
+            </DockPanel>
+            <ListView x:Name="Cpus" AutomationProperties.Name="{loc:T irq.cpus}">
+              <ListView.View>
+                <GridView>
+                  <views:Column Header="CPU" Path="Name" Width="70"/>
+                  <views:Column Header="{loc:T irq.total}" Path="Total" Right="True" Width="100"/>
+                  <views:Column Header="DPC" Path="Dpc" Right="True" Width="100"/>
+                  <views:Column Header="ISR" Path="Isr" Right="True" Width="100"/>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Border>
+      </Grid>
+
+      <Border x:Name="LayoutPane" Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True" Padding="16,12,10,14">
+        <StackPanel>
+          <DockPanel LastChildFill="False" Margin="0,0,0,6">
+            <TextBlock Text="{loc:T system.layout}" Style="{StaticResource Title}"/>
+            <Label x:Name="LayoutInfo" Style="{StaticResource Info}"/>
+            <Button x:Name="UndoButton" DockPanel.Dock="Right" Content="{loc:T system.undo}" Style="{StaticResource Flat}" Height="24" Padding="10,0" Click="OnUndoClick"/>
+          </DockPanel>
+          <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="DevicesPanel"/>
+          </ScrollViewer>
+          <StackPanel x:Name="Editor" Visibility="Collapsed" Margin="0,12,0,0">
+            <DockPanel LastChildFill="False">
+              <TextBlock x:Name="EditorTitle" Style="{StaticResource Title}"/>
+              <Label Style="{StaticResource Info}" ToolTip="{loc:T system.select}"/>
+            </DockPanel>
+            <WrapPanel x:Name="CpuPanel" Margin="0,8,0,4"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Button Content="{loc:T system.write}" Style="{StaticResource Key}" Click="OnWriteClick"/>
+              <Button Content="{loc:T system.default}" Style="{StaticResource Flat}" Margin="8,0,0,0" Click="OnDefaultClick"/>
+              <Button Content="{loc:T system.cancel}" Style="{StaticResource Flat}" Margin="8,0,0,0" Click="OnCancelEditClick"/>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="2" Style="{StaticResource Pane}" Background="{DynamicResource WindowBrush}" BorderThickness="0,1,0,0" Padding="16,0,12,0">
+      <DockPanel>
+        <Label DockPanel.Dock="Right" Style="{StaticResource Info}" ToolTip="{loc:T irq.method}"/>
+        <TextBlock x:Name="Status" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

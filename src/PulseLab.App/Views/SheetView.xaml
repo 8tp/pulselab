@@ -1,0 +1,55 @@
+<!-- The saved image: a fixed 1600 × 900 page, so every reviewer's screenshot looks the same whatever the window size. -->
+<UserControl x:Class="PulseLab.App.Views.SheetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:PulseLab.App"
+             xmlns:controls="clr-namespace:PulseLab.App.Controls"
+             Width="1600" Height="900" Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+             FontFamily="{StaticResource Ui}" FontSize="26" UseLayoutRounding="True">
+  <Grid Margin="56,30,56,22">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <TextBlock x:Name="When" DockPanel.Dock="Right" Style="{StaticResource Dim}" FontSize="22"/>
+      <TextBlock x:Name="Mouse" MaxWidth="720" FontWeight="Bold" FontSize="30" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="Route" Style="{StaticResource Dim}" FontSize="22" TextTrimming="CharacterEllipsis" Margin="28,4,28,0"/>
+    </DockPanel>
+    <Border Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1" Margin="0,14,0,20" Padding="0,10,0,12">
+      <UniformGrid x:Name="Setup" Rows="1"/>
+    </Border>
+    <TextBlock x:Name="Finding" Grid.Row="2" FontWeight="Bold" FontSize="34"/>
+    <Grid Grid.Row="3" Margin="0,16,0,14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="500"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel x:Name="Numbers"/>
+      <Grid Grid.Column="1" Margin="36,0,0,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="1.45*"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="{loc:T result.interval}" FontSize="21" Foreground="{DynamicResource DimBrush}"/>
+          <controls:IntervalPlot x:Name="Intervals" TextSize="19" MinLeft="62"/>
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,6,0,0">
+          <TextBlock DockPanel.Dock="Top" Text="{loc:T result.distribution}" FontSize="21" Foreground="{DynamicResource DimBrush}"/>
+          <controls:DistributionPlot x:Name="Distribution" TextSize="19" MinLeft="62"/>
+        </DockPanel>
+      </Grid>
+    </Grid>
+    <Border Grid.Row="4" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+      <DockPanel LastChildFill="False">
+        <Control Template="{StaticResource Mark}" Width="46" Height="25" Margin="0,0,14,0" Focusable="False"/>
+        <TextBlock x:Name="Product" FontSize="21" VerticalAlignment="Center"/>
+        <TextBlock Text="{loc:T sheet.scope}" FontSize="21" Style="{StaticResource Dim}" Margin="16,0,0,0"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

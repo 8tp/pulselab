@@ -1,0 +1,94 @@
+<UserControl x:Class="PulseLab.App.Views.MouseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:PulseLab.App"
+             xmlns:controls="clr-namespace:PulseLab.App.Controls"
+             xmlns:views="clr-namespace:PulseLab.App.Views">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="28"/>
+    </Grid.RowDefinitions>
+
+    <Border Style="{StaticResource Pane}" BorderThickness="0,0,0,1" Padding="16,0,10,0">
+      <DockPanel>
+        <Button x:Name="TimingStart" DockPanel.Dock="Right" Content="{loc:T system.measure}" Style="{StaticResource Key}" Margin="8,0,0,0" Click="OnTimingStart"/>
+        <StackPanel x:Name="RunOptions" DockPanel.Dock="Right" Orientation="Horizontal" Margin="18,0,0,0">
+          <TextBlock Text="PC" Style="{StaticResource Dim}"/>
+          <ComboBox x:Name="LoadCombo" MinWidth="84" Margin="8,0,14,0" ToolTip="{loc:T mouseTip.whatThePcIsDoing}" AutomationProperties.Name="{loc:T mouse.load}" SelectionChanged="OnLoadChanged"/>
+          <Button x:Name="RunButton" Content="{loc:T mouse.run}" ToolTip="F5" Style="{StaticResource Key}" Click="OnRunClick"/>
+          <Button x:Name="ExportButton" Content="{loc:T mouse.export}" Style="{StaticResource Flat}" Margin="8,0,0,0" IsEnabled="False" Click="OnExportClick">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="{loc:T mouse.savePng}" Click="OnSaveImageClick"/>
+                <MenuItem Header="{loc:T mouse.copyPng}" Click="OnCopyImageClick"/>
+                <MenuItem Header="{loc:T mouse.exportReport}" Click="OnExportReportClick"/>
+                <MenuItem Header="{loc:T mouse.exportAnonymous}" ToolTip="{loc:T mouseTip.writeAShareableCopyOf}" Click="OnExportAnonymisedClick"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+        </StackPanel>
+        <controls:UsbRoute x:Name="Route" VerticalAlignment="Center">
+          <Button x:Name="PickerButton" Style="{StaticResource Flat}" Padding="7,0,9,0" MaxWidth="400" Click="OnPickerClick">
+            <DockPanel x:Name="PickerFace">
+              <Path DockPanel.Dock="Right" Data="M0,0 H8 L4,5 Z" Fill="{DynamicResource DimBrush}" VerticalAlignment="Center" Margin="9,1,0,0"/>
+              <TextBlock x:Name="PickerRate" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="7,0,0,0"/>
+              <TextBlock x:Name="PickerName" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+          </Button>
+        </controls:UsbRoute>
+      </DockPanel>
+    </Border>
+
+    <Popup x:Name="PickerPopup" PlacementTarget="{Binding ElementName=PickerButton}" Placement="Bottom" VerticalOffset="-1" StaysOpen="False" PopupAnimation="None" Opened="OnPickerOpened" Closed="OnPickerClosed">
+      <Border x:Name="PickerPane" Width="360" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource ControlEdgeBrush}" BorderThickness="1"
+              TextElement.FontFamily="{StaticResource Ui}" TextElement.FontSize="13" TextElement.Foreground="{DynamicResource TextBrush}" PreviewKeyDown="OnPickerKey">
+        <StackPanel>
+          <ListBox x:Name="MouseList" MaxHeight="320" Margin="0,5" AutomationProperties.Name="{loc:T mouse.device}" PreviewMouseLeftButtonUp="OnMouseClicked">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Rate}" Style="{StaticResource Dim}" Margin="12,0,0,0"/>
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,9">
+            <DockPanel LastChildFill="False">
+              <Button x:Name="InfoButton" DockPanel.Dock="Right" Content="{loc:T mouse.details}" Style="{StaticResource Flat}" Click="OnInfoClick"/>
+              <StackPanel x:Name="RateRow" Orientation="Horizontal">
+                <TextBlock Text="{loc:T mouse.target}" VerticalAlignment="Center"/>
+                <Label Style="{StaticResource Info}" ToolTip="{loc:T mouseTip.declaredPollingRateYourMouse}"/>
+                <ComboBox x:Name="TargetCombo" Width="92" Margin="6,0,0,0" AutomationProperties.Name="{loc:T mouse.target}" SelectionChanged="OnTargetChanged"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Popup>
+
+    <views:ResultView x:Name="Result" Grid.Row="1"/>
+    <views:ButtonsView x:Name="ButtonsPanel" Grid.Row="1" Visibility="Collapsed"/>
+    <DockPanel x:Name="TimingPanel" Grid.Row="1" Margin="16,10,8,10" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Height="22" LastChildFill="False">
+        <TextBlock Text="{loc:T timing.title}" Style="{StaticResource Title}"/>
+        <Label Style="{StaticResource Info}" ToolTip="{loc:T timing.help}"/>
+        <Button x:Name="TimingAll" DockPanel.Dock="Right" Content="{loc:T plot.all}" Style="{StaticResource Link}" Margin="0,0,8,0" Visibility="Collapsed" Click="OnTimingAll"/>
+      </DockPanel>
+      <Grid>
+        <controls:ActivityPlot x:Name="TimingChart" Focusable="True" FocusVisualStyle="{StaticResource Focus}" AutomationProperties.Name="{loc:T timing.title}"/>
+        <TextBlock x:Name="TimingPrompt" Text="{loc:T timing.prompt}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Grid>
+    </DockPanel>
+
+    <Border Grid.Row="2" Style="{StaticResource Pane}" Background="{DynamicResource WindowBrush}" BorderThickness="0,1,0,0" Padding="16,0,12,0">
+      <DockPanel>
+        <Label DockPanel.Dock="Right" Style="{StaticResource Info}" ToolTip="{loc:T mouse.scope}"/>
+        <TextBlock x:Name="Status" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

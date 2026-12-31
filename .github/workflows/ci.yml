@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    name: Core tests (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test tests/PulseLab.Tests/PulseLab.Tests.csproj -c Release
+
+  windows:
+    name: Windows build, tests, unsigned dev artifact
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build PulseLab.slnx -c Release
+      - run: dotnet test tests/PulseLab.Tests/PulseLab.Tests.csproj -c Release --no-build
+
+      - run: ./scripts/test-swap.ps1
+
+      - name: CLI score replay (JSON)
+        shell: pwsh
+        run: |
+          $cli = "src/PulseLab.Cli/bin/Release/net10.0-windows10.0.17763.0/pulselab.exe"
+          $trace = Join-Path $env:RUNNER_TEMP "dropping.plab"
+          & $cli make-trace --preset dropping --rate 1000 --seconds 1 --out $trace
+          if ($LASTEXITCODE) { throw "make-trace failed" }
+          $run = & $cli analyze $trace --json | Out-String | ConvertFrom-Json
+          if ($LASTEXITCODE -or $run.metadata.ScoreVersion -ne "pulselab-timing-4" -or
+              $run.score.Version -ne $run.metadata.ScoreVersion -or $run.score.Status -ne "Scored" -or $run.score.Score -ne 5.3 -or
+              $run.metrics.LateCount -ne 9 -or $run.metrics.LateMovingCount -ne 9 -or
+              $run.metrics.LatePausedCount -ne 0 -or $run.score.Parts.Name -notcontains "Late reports") {
+            throw "Unexpected score or late reports from analyze --json"
+          }
+
+      - name: Offscreen UI previews (smoke)
+        shell: pwsh
+        run: |
+          $exe = "src/PulseLab.App/bin/Release/net10.0-windows10.0.17763.0/PulseLab.exe"
+          New-Item -ItemType Directory -Force preview | Out-Null
+          $cases = @(
+            @("preview/result.png", "--preset", "result"),
+            @("preview/result-light.png", "--preset", "result", "--theme", "light"),
+            @("preview/zoom.png", "--preset", "zoom"),
+            @("preview/auto.png", "--preset", "auto"),
+            @("preview/stall.png", "--preset", "stall", "--locale", "de"),
+            @("preview/pseudo.png", "--preset", "result", "--locale", "qps-ploc", "--width", "1080", "--height", "540"),
+            @("preview/empty.png", "--preset", "empty", "--theme", "light"),
+            @("preview/picker.png", "--preset", "picker", "--width", "360", "--height", "146"),
+            @("preview/settings.png", "--preset", "settings", "--width", "300", "--height", "130"),
+            @("preview/sheet.png", "--preset", "sheet"),
+            @("preview/recording.png", "--preset", "recording", "--width", "1600", "--height", "1000"),
+            @("preview/info.png", "--preset", "mouse-info", "--width", "660", "--height", "540", "--locale", "ja"),
+            @("preview/buttons.png", "--preset", "buttons"),
+            @("preview/reaction.png", "--preset", "reaction", "--locale", "ru"),
+            @("preview/runs.png", "--preset", "runs", "--locale", "fr"),
+            @("preview/power.png", "--preset", "power", "--theme", "light"),
+            @("preview/usb.png", "--preset", "usb"),
+            @("preview/usb-pseudo.png", "--preset", "usb", "--locale", "qps-ploc", "--theme", "light", "--width", "1080", "--height", "640"),
+            @("preview/usb-try.png", "--preset", "usb-try"),
+            @("preview/interrupts.png", "--preset", "interrupts", "--locale", "ja"),
+            @("preview/try.png", "--preset", "try"),
+            @("preview/try-pseudo.png", "--preset", "try", "--locale", "qps-ploc", "--theme", "light", "--width", "1080", "--height", "640"),
+            @("preview/test.png", "--preset", "test"),
+            @("preview/test-pseudo.png", "--preset", "test-open", "--locale", "qps-ploc", "--theme", "light", "--width", "1080", "--height", "640"),
+            @("preview/usb-activity.png", "--preset", "usb-activity", "--locale", "de", "--theme", "light"),
+            @("preview/usb-late.png", "--preset", "usb-late")
+          )
+          foreach ($case in $cases) {
+            $out = $case[0]
+            $args = @("--render-preview", $out) + $case[1..($case.Length - 1)]
+            $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru -Wait
+            if ($p.ExitCode -ne 0 -or -not (Test-Path $out)) { throw "preview render failed: $out" }
+          }
+
+      - name: Publish unsigned developer build
+        shell: pwsh
+        run: ./scripts/publish-win-x64.ps1 -Output publish/win-x64
+
+      - name: Package and verify portable ZIP
+        shell: pwsh
+        run: |
+          ./scripts/package-dev.ps1 -Published publish/win-x64
+          $env:PULSELAB_VERIFY_ZIP = (Get-Item artifacts/dev/*.zip).FullName
+          dotnet test tests/PulseLab.Tests -c Release --no-build --filter FullyQualifiedName~CheckPublishedArchiveWhenProvided
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build and exercise per-user installer
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis --version 3.13.0 -y --no-progress }
+          python scripts/build-installer.py (Get-Item artifacts/dev/*.zip).FullName --makensis $nsis
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
+          ./scripts/test-installer.ps1 -Setup (Get-Item artifacts/dev/*.exe).FullName
+
+      # Only code that is already on main becomes a download. A pull request is built and tested, not offered.
+      # pilot.yml calls this for a tag on main, which is a push too.
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: UNSIGNED-DEV-Windows-X64
+          path: |
+            artifacts/dev/*
+            preview/*.png

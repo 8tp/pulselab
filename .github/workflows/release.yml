@@ -1,0 +1,147 @@
+name: Release
+
+# Files of a full release must be signed. The unsigned versions 0.0.x come from pilot.yml (see docs/releasing.md).
+# This workflow refuses to publish when the signing secret is missing.
+
+on:
+  push:
+    tags: ['v*', '!v0.0.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing v* tag to build and release'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows-signed:
+    name: Windows signed release
+    runs-on: windows-latest
+    steps:
+      - name: Validate release tag
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if ($env:TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or $env:TAG -like 'v0.0.*') { throw 'Expected vX.Y.Z, from v0.1.0 on' }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Check tag, version and changelog before loading credentials
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ($env:TAG -cne "v$version" -or -not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version)) ")) {
+            throw 'Tag must match the project version and changelog'
+          }
+          $pin = Get-Content src/PulseLab.App/UpdatePublicKey.pem -Raw
+          if ($pin.Trim() -cnotmatch '\A-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\s]+-----END PUBLIC KEY-----\z') { throw 'Missing SPKI pin' }
+          $publicKey = [Security.Cryptography.RSA]::Create()
+          $publicKey.ImportFromPem($pin)
+          if ($publicKey.KeySize -lt 2048 -or $publicKey.KeySize -gt 8192) { throw 'Invalid pin size' }
+
+      - name: Refuse unsigned release
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          KEY: ${{ secrets.UPDATE_SIGNING_KEY_PEM }}
+          SIGNER: ${{ vars.WINDOWS_SIGNER_THUMBPRINT }}
+        run: |
+          if (-not $env:CSC_LINK -or -not $env:CSC_PASSWORD -or -not $env:KEY -or -not $env:SIGNER) {
+            Write-Error "Missing signing credentials or publisher pin. Only versions 0.0.x may be unsigned. See docs/releasing.md."
+          }
+
+      - run: dotnet test tests/PulseLab.Tests/PulseLab.Tests.csproj -c Release
+      - run: ./scripts/test-swap.ps1
+      - name: Publish
+        shell: pwsh
+        run: ./scripts/publish-win-x64.ps1 -Output publish/win-x64
+
+      - name: Sign executables
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          $certPath = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          try {
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:CSC_LINK))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found' }
+          foreach ($exe in @('publish/win-x64/PulseLab.exe', 'publish/win-x64/cli/pulselab.exe', 'publish/win-x64/PulseLab.dll', 'publish/win-x64/cli/pulselab.dll')) {
+            & $signtool.FullName sign /fd SHA256 /f $certPath /p $env:CSC_PASSWORD /tr http://timestamp.digicert.com /td SHA256 $exe
+            if ($LASTEXITCODE -ne 0) { throw "signing failed for $exe" }
+          }
+          } finally { Remove-Item $certPath -Force -ErrorAction SilentlyContinue }
+
+      - name: Checksums and zip
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $root = (Resolve-Path 'publish/win-x64').Path
+          $files = Get-ChildItem $root -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' }
+          $lines = foreach ($f in $files) {
+            "{0}  {1}" -f (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(), ($f.FullName.Substring($root.Length + 1) -replace '\\', '/')
+          }
+          $lines | Set-Content (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
+          $zip = "PulseLab-$tag-win-x64.zip"
+          Compress-Archive -Path (Join-Path $root '*') -DestinationPath $zip
+          # Keep the per-file manifest inside the archive. UpdateService verifies the ZIP itself.
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+
+      - name: Check release archive with the updater
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $env:PULSELAB_VERIFY_ZIP = (Resolve-Path "PulseLab-$env:RELEASE_TAG-win-x64.zip").Path
+          dotnet test tests/PulseLab.Tests -c Release --no-build --filter FullyQualifiedName~CheckPublishedArchiveWhenProvided
+
+      - name: Sign and verify final package
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          KEY: ${{ secrets.UPDATE_SIGNING_KEY_PEM }}
+          SIGNER: ${{ vars.WINDOWS_SIGNER_THUMBPRINT }}
+        run: |
+          $rsa = [Security.Cryptography.RSA]::Create()
+          $rsa.ImportFromPem($env:KEY)
+          $pin = [Security.Cryptography.RSA]::Create()
+          $pin.ImportFromPem((Get-Content src/PulseLab.App/UpdatePublicKey.pem -Raw))
+          if ($pin.ExportSubjectPublicKeyInfoPem() -cne $rsa.ExportSubjectPublicKeyInfoPem()) { throw 'Signer does not match pin' }
+          $signature = $rsa.SignData([IO.File]::ReadAllBytes((Resolve-Path SHA256SUMS.txt).Path),
+            [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          [IO.File]::WriteAllBytes((Join-Path $PWD SHA256SUMS.sig), $signature)
+          ./scripts/verify-package.ps1 -Zip "PulseLab-$env:RELEASE_TAG-win-x64.zip" -Manifest SHA256SUMS.txt -Tag $env:RELEASE_TAG -Signer $env:SIGNER -Signature SHA256SUMS.sig
+
+      - name: Verify signed asset bytes with the client
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $env:PULSELAB_VERIFY_ZIP = (Resolve-Path "PulseLab-$env:RELEASE_TAG-win-x64.zip").Path
+          $env:PULSELAB_VERIFY_RELEASE = (Resolve-Path src/PulseLab.App/UpdatePublicKey.pem).Path
+          dotnet test tests/PulseLab.Tests -c Release --no-build --filter FullyQualifiedName~CheckPublishedArchiveWhenProvided
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          gh release create $tag "PulseLab-$tag-win-x64.zip" "SHA256SUMS.txt" "SHA256SUMS.sig" --generate-notes --verify-tag

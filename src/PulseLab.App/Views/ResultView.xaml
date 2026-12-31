@@ -1,0 +1,150 @@
+<UserControl x:Class="PulseLab.App.Views.ResultView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:PulseLab.App"
+             xmlns:views="clr-namespace:PulseLab.App.Views"
+             xmlns:controls="clr-namespace:PulseLab.App.Controls">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="336"/>
+    </Grid.ColumnDefinitions>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="1.2*"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <DockPanel Margin="12,8,0,6">
+        <DockPanel DockPanel.Dock="Top" Height="22" LastChildFill="False">
+          <TextBlock Text="{loc:T result.interval}" Style="{StaticResource Title}"/>
+          <Label Style="{StaticResource Info}" ToolTip="{loc:T tip.interval}"/>
+          <Button x:Name="ResetZoom" DockPanel.Dock="Right" Content="{loc:T plot.all}" Style="{StaticResource Link}" Margin="0,0,8,0" Visibility="Collapsed" Click="OnResetZoom"/>
+        </DockPanel>
+        <Grid>
+          <controls:IntervalPlot x:Name="Intervals" Focusable="True" FocusVisualStyle="{StaticResource Focus}" AutomationProperties.Name="{loc:T result.interval}"/>
+          <TextBlock x:Name="Prompt" Text="{loc:T mouse.prompt}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40,0,0,24"/>
+        </Grid>
+      </DockPanel>
+
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition/>
+          <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Border Grid.ColumnSpan="2" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True"/>
+        <DockPanel Margin="12,8,0,8">
+          <DockPanel DockPanel.Dock="Top" Height="22" LastChildFill="False">
+            <TextBlock Text="{loc:T result.distribution}" Style="{StaticResource Title}"/>
+            <Label Style="{StaticResource Info}" ToolTip="{loc:T tip.distribution}"/>
+          </DockPanel>
+          <controls:DistributionPlot x:Name="Distribution" AutomationProperties.Name="{loc:T result.distribution}"/>
+        </DockPanel>
+        <Border Grid.Column="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0" SnapsToDevicePixels="True">
+          <DockPanel Margin="12,8,0,8">
+            <DockPanel DockPanel.Dock="Top" Height="22" LastChildFill="False">
+              <TextBlock Text="{loc:T result.counts}" Style="{StaticResource Title}"/>
+              <Label Style="{StaticResource Info}" ToolTip="{loc:T tip.counts}"/>
+            </DockPanel>
+            <controls:CountsPlot x:Name="Counts" AutomationProperties.Name="{loc:T result.counts}"/>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Border Grid.Column="1" Style="{StaticResource Pane}" BorderThickness="1,0,0,0">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="16,10,12,12">
+          <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" MinWidth="152"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,8,0">
+              <DockPanel LastChildFill="False">
+                <TextBlock Text="{loc:T result.rate}" Style="{StaticResource Title}"/>
+                <Label Style="{StaticResource Info}" ToolTip="{loc:T tip.rate}"/>
+              </DockPanel>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="Rate" FontSize="38" Text="—"/>
+                <TextBlock Text="Hz" FontSize="18" Style="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="8,0,0,6"/>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <DockPanel HorizontalAlignment="Left">
+                <Label x:Name="LateInfo" DockPanel.Dock="Right" Style="{StaticResource Info}"/>
+                <TextBlock Text="{loc:T result.late}" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <Viewbox Height="{Binding ActualHeight, ElementName=Rate}" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                <TextBlock x:Name="Late" FontSize="38" Text="—"/>
+              </Viewbox>
+            </StackPanel>
+          </Grid>
+          <DockPanel LastChildFill="False">
+            <TextBlock Text="{loc:T score.title}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+            <TextBlock x:Name="Score" FontWeight="Bold" VerticalAlignment="Center" Text="—"/>
+            <TextBlock Text="/ 10" Style="{StaticResource Dim}" Margin="5,0,0,0"/>
+            <Label x:Name="ScoreInfo" Style="{StaticResource Info}"/>
+            <Button x:Name="TryButton" DockPanel.Dock="Right" Content="{loc:T nav.try}" Style="{StaticResource Link}" Foreground="{DynamicResource TraceBrush}" Click="OnTryClick"/>
+          </DockPanel>
+          <DockPanel x:Name="FindingRow" LastChildFill="False" Margin="0,3,0,0">
+            <TextBlock x:Name="FindingText" Foreground="{DynamicResource BadBrush}" MaxWidth="276" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <Label x:Name="FindingInfo" Style="{StaticResource Info}"/>
+          </DockPanel>
+        </StackPanel>
+
+        <Border x:Name="NumbersPane" Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True" Padding="16,9,10,9">
+          <StackPanel>
+            <TextBlock Text="{loc:T result.measurements}" Style="{StaticResource Title}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+            <StackPanel x:Name="Numbers"/>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="LatePane" Grid.Row="2" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True" Padding="10,9,0,4">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="6,0,0,4">
+              <TextBlock Text="{loc:T result.late}" Style="{StaticResource Title}"/>
+              <Label Style="{StaticResource Info}" ToolTip="{loc:T tip.late}"/>
+            </DockPanel>
+            <ListView x:Name="LateList" SelectionChanged="OnLateSelected" AutomationProperties.Name="{loc:T result.late}">
+              <ListView.View>
+                <GridView>
+                  <views:Column Header="#" Path="Number" Width="34"/>
+                  <views:Column Header="{loc:T axis.time}" Path="Time" Right="True" Width="84"/>
+                  <views:Column x:Name="LateInterval" Path="Interval" Right="True" Width="108"/>
+                  <views:Column Header="{loc:T late.moving}" Path="Moving" Right="True" Width="86"/>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Border>
+
+        <Border x:Name="RepeatPane" Grid.Row="3" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True" Padding="10,9,0,6" Visibility="Collapsed">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="6,0,0,4">
+              <TextBlock Text="{loc:T result.repeats}" Style="{StaticResource Title}"/>
+              <Label x:Name="RepeatInfo" Style="{StaticResource Info}"/>
+            </DockPanel>
+            <ListView x:Name="RepeatList" MaxHeight="150" MouseDoubleClick="OnRepeatOpen" KeyDown="OnRepeatKey" AutomationProperties.Name="{loc:T result.repeats}">
+              <ListView.View>
+                <GridView>
+                  <views:Column Header="{loc:T runs.recorded}" Path="When" Width="134"/>
+                  <views:Column Header="{loc:T score.title}" Path="Score" Right="True" Width="62"/>
+                  <views:Column Header="Hz" Path="Rate" Right="True" Width="58"/>
+                  <views:Column Header="{loc:T metric.late}" Path="Late" Right="True" Width="58"/>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

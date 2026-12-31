@@ -1,0 +1,14 @@
+<Window x:Class="PulseLab.App.Views.LabWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:loc="clr-namespace:PulseLab.App"
+        WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized" ShowInTaskbar="False"
+        Background="{DynamicResource PlotBrush}" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True"
+        WindowStartupLocation="CenterOwner" FontFamily="{StaticResource Ui}" Title="PulseLab">
+  <Grid>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="640">
+      <TextBlock x:Name="Prompt" FontSize="24" TextWrapping="Wrap" TextAlignment="Center"/>
+      <TextBlock x:Name="Remaining" FontSize="104" HorizontalAlignment="Center" Margin="0,18,0,14"/>
+      <TextBlock x:Name="Counter" Text=" " FontSize="22" HorizontalAlignment="Center"/>
+    </StackPanel>
+    <TextBlock Text="{loc:T recording.esc}" FontSize="14" Style="{StaticResource Dim}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,48"/>
+  </Grid>
+</Window>

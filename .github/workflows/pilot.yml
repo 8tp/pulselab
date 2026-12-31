@@ -1,0 +1,94 @@
+name: Pilot release
+
+# Versions 0.0.x are not signed. This runs all of CI on the tag and publishes the files that CI made and tested as a pre-release.
+# From 0.1.0 on, release.yml makes signed releases (see docs/releasing.md).
+
+on:
+  push:
+    tags: ['v0.0.*']
+
+permissions: {}
+
+jobs:
+  check:
+    name: Tag, version and changelog
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          [[ "$version" =~ ^0\.0\.[1-9][0-9]*$ && "$TAG" == "v$version" ]] || { echo "Tag $TAG does not fit version $version"; exit 1; }
+          grep -qF "## $version - " CHANGELOG.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "The tag must be on main"; exit 1; }
+
+  build:
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Unsigned pre-release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: UNSIGNED-DEV-Windows-X64
+          path: build
+      - name: Collect and check the files
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          mkdir release
+          cp "build/artifacts/dev/Unsigned-PulseLab-v$version-Setup-x64.exe"* "build/artifacts/dev/Unsigned-PulseLab-v$version-win-x64.zip"* release/
+          cd release
+          cat -- *.sha256 | tr -d '\r' > SHA256SUMS.txt
+          rm -- *.sha256
+          sha256sum --check --strict SHA256SUMS.txt
+          [ "$(wc -l < SHA256SUMS.txt)" -eq 2 ]
+          cd ..
+          {
+            cat <<'NOTES'
+          For 64-bit Windows 10 (1809 or later) and Windows 11.
+
+          - **Setup-x64.exe** installs PulseLab for your user. It needs no administrator rights.
+          - **win-x64.zip** runs from any folder: unpack it and start `PulseLab.exe`.
+
+          The files are not signed, so Windows cannot tell who made them and shows *Windows protected your PC*. If yours is from this page, press **More info** and then **Run anyway**.
+          [How to check a download](https://github.com/8tp/pulselab/blob/main/SECURITY.md#downloads)
+
+          NOTES
+            # A release page keeps line breaks, so wrapped lines are joined.
+            awk -v start="## $version - " 'index($0, start) == 1 { on = 1; next } /^## / { on = 0 }
+              on && /^  / { line = line substr($0, 2); next } on { print line; line = $0 } END { print line }' CHANGELOG.md
+          } > notes.md
+          cat notes.md
+
+      # GitHub offers this for public repositories only.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release/*.exe
+            release/*.zip
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "PulseLab ${TAG#v}" --notes-file notes.md
